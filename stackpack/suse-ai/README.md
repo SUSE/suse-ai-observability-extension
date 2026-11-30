@@ -77,7 +77,7 @@ delivery delay should stay below five minutes, including when the workload is id
 | Prometheus scrapes for KServe, Kubeflow Pipelines, LiteLLM, Milvus, Qdrant and vLLM | `up` for the identified product and scrape target | Scraped service |
 | Ollama, OpenSearch/Elasticsearch, Qdrant and vLLM runtimes | Respectively `ollama_api_up`, `elasticsearch_cluster_health`, `memory_active_bytes` and `vllm:num_requests_waiting` (also `vllm_num_requests_waiting`) | Product service and its reporting replicas |
 | Configured AI endpoint probes, including the profiles for MCPO, MLflow, Ollama, OpenSearch and Kubeflow Model Registry | `httpcheck_status`, per endpoint and replica | Probed service |
-| NVIDIA DCGM | `DCGM_FI_DEV_GPU_UTIL` for each physical GPU UUID | Kubernetes node |
+| NVIDIA DCGM | `DCGM_FI_DEV_GPU_UTIL` or `DCGM_FI_DEV_GPU_UTIL_RATIO` for each physical GPU UUID | Kubernetes node |
 
 A fresh `up=0` or failed HTTP status confirms delivery of a failure observation.
 Kubeflow Pipelines scrape availability and HTTP endpoint availability have

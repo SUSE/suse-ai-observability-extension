@@ -13,7 +13,9 @@ nodes:
     metric:
       aliasTemplate: "Silent physical GPUs"
       unit: short
-      # A fresh source wins the union with 0. A source seen only in the longer window yields 1.
+      # Either utilization family is presence evidence. A fresh source wins the
+      # union with 0. A source seen only in the longer window yields 1. Grouping
+      # by UUID counts overlapping or label-churned samples once per physical GPU.
       # Range selectors exclude the left endpoint; include the millisecond at exactly five minutes.
       query: >-
         sum by (k8s_cluster_name, k8s_node_name) (
@@ -21,10 +23,18 @@ nodes:
             present_over_time(DCGM_FI_DEV_GPU_UTIL{
               k8s_cluster_name!="", k8s_node_name!="", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"
             }[5m1ms])
+            or
+            present_over_time(DCGM_FI_DEV_GPU_UTIL_RATIO{
+              k8s_cluster_name!="", k8s_node_name!="", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"
+            }[5m1ms])
           )
           or
           group by (k8s_cluster_name, k8s_node_name, UUID) (
             present_over_time(DCGM_FI_DEV_GPU_UTIL{
+              k8s_cluster_name!="", k8s_node_name!="", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"
+            }[15m])
+            or
+            present_over_time(DCGM_FI_DEV_GPU_UTIL_RATIO{
               k8s_cluster_name!="", k8s_node_name!="", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"
             }[15m])
           )

@@ -188,6 +188,8 @@ class MonitorContractTest(unittest.TestCase):
         enroll("Identified AI endpoint probe", probe, point("httpcheck_status", 0, suse_ai_observation_kind="http-probe"))
         enroll("Model Registry receiver", probe, point("httpcheck_status", 0, "kubeflow-model-registry"))
         enroll("Physical GPU utilization", gpu, point("DCGM_FI_DEV_GPU_UTIL", 0, identity=node, UUID="GPU-a"), node)
+        enroll("Renamed GPU utilization ratio", gpu,
+               point("DCGM_FI_DEV_GPU_UTIL_RATIO", 0, identity=node, UUID="GPU-a"), node)
 
         for key, metric, product, first, sibling, owner in (
             (scrape, "up", "milvus", {"instance": "first"}, {"instance": "second"}, IDENTITY),
@@ -213,6 +215,33 @@ class MonitorContractTest(unittest.TestCase):
         switched(runtime, point("vllm_num_requests_waiting", 1, "vllm"), point("vllm:num_requests_waiting", 0, "vllm"))
         switched(probe, point("httpcheck_status", 1, "kubeflow-model-registry", http_status_code="200"),
                  point("httpcheck_status", 0, "kubeflow-model-registry", http_status_code="503"))
+        cases.append({
+            "name": "GPU freshness switches from legacy percent to renamed ratio without a false alert",
+            "interval": "1m",
+            "series": [{**point("DCGM_FI_DEV_GPU_UTIL", 1, identity=node, UUID="GPU-a"),
+                        "values": "1 stale"},
+                       {**point("DCGM_FI_DEV_GPU_UTIL_RATIO", 0, identity=node, UUID="GPU-a"),
+                        "values": "_ 0+0x20"}],
+            "checks": [check(gpu, "6m", 0, node), check(gpu, "15m", 0, node)]})
+        cases.append({
+            "name": "Overlapping GPU utilization families count once per physical GPU",
+            "interval": "1s",
+            "series": [
+                {**point("DCGM_FI_DEV_GPU_UTIL", 0, identity=node, UUID="GPU-a",
+                         DCGM_FI_DRIVER_VERSION="615"), "values": "0 stale"},
+                {**point("DCGM_FI_DEV_GPU_UTIL_RATIO", 0, identity=node, UUID="GPU-a",
+                         DCGM_FI_SYSTEM_DRIVER_VERSION="615"), "values": "0 stale"}],
+            "checks": [check(gpu, "6m", 1, node), check(gpu, "907s", None, node)]})
+        cases.append({
+            "name": "A genuine stop of both GPU utilization families expires after fifteen minutes",
+            "interval": "1s",
+            "series": [
+                {**point("DCGM_FI_DEV_GPU_UTIL", 0, identity=node, UUID="GPU-a"), "values": "0 stale"},
+                {**point("DCGM_FI_DEV_GPU_UTIL_RATIO", 0, identity=node, UUID="GPU-a"),
+                 "values": "0 stale"}],
+            "checks": [check(gpu, "6s", 0, node), check(gpu, "300s", 0, node),
+                       check(gpu, "300s1ms", 1, node), check(gpu, "899s999ms", 1, node),
+                       check(gpu, "900s", None, node)]})
         cases.append({"name": "A successful Qdrant scrape cannot renew the runtime gauge",
                       "series": [point("up", 1, "qdrant"), {**point("memory_active_bytes", 1, "qdrant"), "values": "1 stale"}],
                       "checks": [check(scrape, "6m", 0), check(runtime, "6m", 1)]})
