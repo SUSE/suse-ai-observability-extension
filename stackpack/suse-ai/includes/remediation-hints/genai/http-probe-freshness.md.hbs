@@ -2,7 +2,7 @@
 Open the [service metrics](/#/components/{{componentUrnForUrl}}/metrics) and compare the last `httpcheck_status` samples for each configured probe endpoint and replica. A reported HTTP failure still proves that the probe is running.
 
 ### Likely causes
-The probe receiver stopped, endpoint discovery changed, or probe status is no longer exported.
+The probe receiver stopped, endpoint discovery changed, or probe status is no longer exported. A probing replica removed by a rollout or scale-down stays silent until it expires, even when its replacement reports.
 
 ### Fix
 Verify the probe schedule, target identity and delivery path. Investigate a reported endpoint failure using the endpoint availability check.

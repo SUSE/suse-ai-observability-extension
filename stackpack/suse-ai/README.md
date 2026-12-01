@@ -66,16 +66,28 @@ model and service identities are retained when upgrading between these previews.
 
 The first sample from a source starts its freshness check. A sample with value
 zero renews it. Checks run every minute. More than five minutes of silence
-produces a deviation. At fifteen minutes the source expires. When the last
-source expires, its check returns no observation. Another replica can continue
-reporting while a silent replica is deviating. The collection interval plus
+produces a deviation. At fifteen minutes the source expires. Each check tracks
+every replica, endpoint or GPU separately, but reports on the service, or on the
+Kubernetes node for GPUs. One silent replica therefore makes the whole service
+deviate while other replicas keep reporting. The collection interval plus
 delivery delay should stay below five minutes, including when the workload is idle.
+
+These checks have no desired-state inventory. A replica that a rollout,
+scale-down or completed job removed counts as silent, as does one that is still
+running. The service then deviates for up to ten minutes after its replacement
+starts reporting, until the old source expires. A GPU keeps its UUID when the
+DCGM exporter restarts.
+
+When the last source of a service has been silent for fifteen minutes, its
+check returns no observation. The check then contributes no health state rather
+than reporting healthy. The next sample restores a healthy result. This window
+matches the fifteen-minute expiry of the metric-derived service components.
 
 | Source | Periodic signal | Where to look |
 | --- | --- | --- |
 | Instrumented GenAI client, including Open WebUI with the Ollama filter | GenAI client operation duration count, exported periodically even when idle | Calling service, scoped by client target |
 | Prometheus scrapes for KServe, Kubeflow Pipelines, LiteLLM, Milvus, Qdrant and vLLM | `up` for the identified product and scrape target | Scraped service |
-| Ollama, OpenSearch/Elasticsearch, Qdrant and vLLM runtimes | Respectively `ollama_api_up`, `elasticsearch_cluster_health`, `memory_active_bytes` and `vllm:num_requests_waiting` (also `vllm_num_requests_waiting`) | Product service and its reporting replicas |
+| Ollama, OpenSearch/Elasticsearch, Qdrant and vLLM runtimes | Respectively `ollama_api_up`, `elasticsearch_cluster_health`, `memory_active_bytes` and `vllm:num_requests_waiting` (also `vllm_num_requests_waiting`) | Product service, scoped by reporting replica |
 | Configured AI endpoint probes, including the profiles for MCPO, MLflow, Ollama, OpenSearch and Kubeflow Model Registry | `httpcheck_status`, per endpoint and replica | Probed service |
 | NVIDIA DCGM | `DCGM_FI_DEV_GPU_UTIL` or `DCGM_FI_DEV_GPU_UTIL_RATIO` for each physical GPU UUID | Kubernetes node |
 

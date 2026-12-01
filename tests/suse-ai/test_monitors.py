@@ -1,5 +1,6 @@
 """Monitor query states and operator remediation contracts."""
 
+from datetime import timedelta
 import os
 import unittest
 
@@ -10,7 +11,53 @@ from test_contract import BY_ID, NODES, PACK, component, mapped, record, walk
 from test_promql import run_promql_cases
 
 
+RECENT, OBSERVED = timedelta(minutes=5, milliseconds=1), timedelta(minutes=15)
+SOURCE_COUNTS = ("product-scrape-freshness", "product-exporter-freshness", "http-probe-freshness",
+                 "gpu-telemetry-freshness")
+
+
+def freshness_parity_errors(query, windows):
+    """A recent and an observed selector that differ leave a fresh source counted as silent."""
+    ranges, groupings, nested = {}, set(), set()
+    items = list(walk(promql.parse(query)))
+    for item in items:
+        if isinstance(item, promql.MatrixSelector):
+            nested.add(id(item.vector_selector))
+            ranges.setdefault(selector_key(item.vector_selector), set()).add(item.range)
+        elif isinstance(item, promql.AggregateExpr) and str(item.op) in {"group", "max"}:
+            groupings.add(frozenset(item.modifier.labels))
+    for item in items:
+        if isinstance(item, promql.VectorSelector) and id(item) not in nested:
+            ranges.setdefault(selector_key(item), set()).add(timedelta(0))
+    errors = [f"{name} {sorted(map(str, found))} instead of {sorted(map(str, windows))}"
+              for (name, _), found in ranges.items() if found != windows]
+    if len(groupings) != 1:
+        errors.append(f"source identities differ: {sorted(map(sorted, groupings))}")
+    return errors
+
+
+def selector_key(selector):
+    return selector.name, frozenset((m.name, str(m.op), m.value) for m in selector.matchers.matchers)
+
+
 class MonitorContractTest(unittest.TestCase):
+    def test_recent_and_observed_freshness_selectors_stay_identical(self):
+        cases = [(key, {RECENT, OBSERVED}) for key in SOURCE_COUNTS]
+        # Instant timestamp() samples share the selector with the 15s bucket and both expiry windows.
+        cases.append(("genai-metric-stream-active", {timedelta(0), timedelta(seconds=15), RECENT, OBSERVED}))
+        for key, windows in cases:
+            query = BY_ID[PREFIX + key]["arguments"]["metric"]["query"]
+            with self.subTest(monitor=key):
+                self.assertEqual(freshness_parity_errors(query, windows), [])
+                # Each check must detect a one-sided edit to its own selectors.
+                drifts = [query.replace("[5m1ms]", "[5m]", 1),
+                          query.replace(', suse_ai_managed!="false"', "", 1)]
+                if key in SOURCE_COUNTS:
+                    drifts.append(query.replace("group by (", "group by (pod, ", 1))
+                for drifted in drifts:
+                    self.assertNotEqual(drifted, query)
+                    self.assertNotEqual(freshness_parity_errors(drifted, windows), [])
+
     def test_agents_inherit_health_while_engines_serve_directly_monitored_models(self):
         monitor = BY_ID[PREFIX + "hosted-component-health"]
         self.assertTrue(monitor["function"].endswith(":derived-state-monitor"))
@@ -242,6 +289,19 @@ class MonitorContractTest(unittest.TestCase):
             "checks": [check(gpu, "6s", 0, node), check(gpu, "300s", 0, node),
                        check(gpu, "300s1ms", 1, node), check(gpu, "899s999ms", 1, node),
                        check(gpu, "900s", None, node)]})
+        # Without desired-state inventory a replaced replica cannot be told from a live silent one.
+        # Both deviate on the service until the old source expires.
+        cases.append({"name": "A rollout replacement does not excuse the retired scrape target before expiry",
+                      "series": [{**point("up", 1, "milvus", instance="old", service_instance_id="old"), "values": "1 stale"},
+                                 {**point("up", 1, "milvus", instance="new", service_instance_id="new"), "values": "_ 1+0x20"}],
+                      "checks": [check(scrape, "5m", 0), check(scrape, "6m", 1),
+                                 check(scrape, "14m", 1), check(scrape, "15m", 0)]})
+        cases.append({"name": "A DCGM exporter restart keeps the physical GPU fresh",
+                      "series": [{**point("DCGM_FI_DEV_GPU_UTIL", 0, identity=node, UUID="GPU-a", pod="dcgm-1",
+                                          Hostname="dcgm-1"), "values": "0 stale"},
+                                 {**point("DCGM_FI_DEV_GPU_UTIL", 0, identity=node, UUID="GPU-a", pod="dcgm-2",
+                                          Hostname="dcgm-2"), "values": "_x2 0+0x20"}],
+                      "checks": [check(gpu, "6m", 0, node), check(gpu, "15m", 0, node)]})
         cases.append({"name": "A successful Qdrant scrape cannot renew the runtime gauge",
                       "series": [point("up", 1, "qdrant"), {**point("memory_active_bytes", 1, "qdrant"), "values": "1 stale"}],
                       "checks": [check(scrape, "6m", 0), check(runtime, "6m", 1)]})

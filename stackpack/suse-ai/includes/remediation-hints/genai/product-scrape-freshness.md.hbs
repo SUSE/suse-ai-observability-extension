@@ -2,7 +2,7 @@
 Open the [service metrics](/#/components/{{componentUrnForUrl}}/metrics) and look for the last `up` sample for each previously observed scrape target. A fresh zero means that the Collector attempted the scrape and reported a failure.
 
 ### Likely causes
-Target discovery changed, the Collector stopped running, or its export path dropped scrape results.
+Target discovery changed, the Collector stopped running, or its export path dropped scrape results. A target removed by a rollout, scale-down or completed job also stays silent until it expires, even when its replacement reports.
 
 ### Fix
 Compare the discovered targets with the expected replicas and check the scraper and its export pipeline. Check the target endpoint separately when `up` is zero.
