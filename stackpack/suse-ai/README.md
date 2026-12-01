@@ -98,6 +98,13 @@ sample restores a healthy result. Use an availability check for a sustained
 outage. The fifteen-minute window matches the expiry of the metric-derived
 service components.
 
+The client duration monitor keeps its threshold in seconds. It checks the
+default five-minute boundary directly. If a series goes stale between
+one-minute evaluations, the chart can show 300 seconds for a newer sample.
+After five minutes of silence the estimated age can be up to one minute high.
+Custom thresholds can therefore fire early. A threshold
+of fifteen minutes or more outlasts the evidence window.
+
 | Source | Periodic signal | Where to look |
 | --- | --- | --- |
 | Instrumented GenAI client, including Open WebUI with the Ollama filter | GenAI client operation duration count, exported periodically even when idle | Calling service, per cluster |
