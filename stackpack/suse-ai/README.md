@@ -72,16 +72,16 @@ Kubernetes node for GPUs. One silent replica therefore makes the whole service
 deviate while other replicas keep reporting. The collection interval plus
 delivery delay should stay below five minutes, including when the workload is idle.
 
-These checks have no desired-state inventory. A replica that a rollout,
-scale-down or completed job removed counts as silent, as does one that is still
-running. The service then deviates for up to ten minutes after its replacement
-starts reporting, until the old source expires. A GPU keeps its UUID when the
-DCGM exporter restarts.
+These checks use telemetry to identify sources. After a rollout, scale-down or
+completed job, the old replica can trigger the service check from five to
+fifteen minutes after its last sample, even if a replacement is already
+reporting. A running replica that stops reporting produces the same result.
+A GPU keeps its UUID when the DCGM exporter restarts.
 
 When the last source of a service has been silent for fifteen minutes, its
-check returns no observation. The check then contributes no health state rather
-than reporting healthy. The next sample restores a healthy result. This window
-matches the fifteen-minute expiry of the metric-derived service components.
+query returns no observation. A new sample supplies fresh evidence for that
+source. Use an independent availability check to track a sustained outage.
+The fifteen-minute window matches the expiry of the metric-derived service components.
 
 | Source | Periodic signal | Where to look |
 | --- | --- | --- |
