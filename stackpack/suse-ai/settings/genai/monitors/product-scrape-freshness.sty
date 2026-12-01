@@ -2,7 +2,7 @@ nodes:
 - _type: Monitor
   name: "Product metrics scrape freshness"
   identifier: urn:stackpack:suse-ai:monitor:product-scrape-freshness
-  description: "Counts previously observed Prometheus scrape targets that have stopped reporting scrape results for more than five minutes."
+  description: "Counts product scrape scopes, per service, cluster and product, that previously reported scrape results and have received none from any target for more than five minutes. Silent individual targets are listed in the service's Telemetry freshness metrics."
   intervalSeconds: 60
   status: ENABLED
   function: urn:stackpack:common:monitor-function:threshold
@@ -11,21 +11,22 @@ nodes:
     comparator: GT
     failureState: DEVIATING
     metric:
-      aliasTemplate: "Silent scrape targets"
+      aliasTemplate: "Silent scrape scopes"
       unit: short
-      # A fresh source wins the union with 0. A source seen only in the longer window yields 1.
+      # A fresh scope wins the union with 0. A scope seen only in the longer window yields 1.
+      # Target, job and address labels change with rollouts and stay out of the scope.
       # Range selectors exclude the left endpoint; include the millisecond at exactly five minutes.
       query: >-
         sum by (service_namespace, service_name) (
           0 * group by (service_namespace, service_name, suse_ai_product,
-                        k8s_cluster_name, service_instance_id, job, instance) (
+                        k8s_cluster_name) (
             present_over_time(up{
               suse_ai_product=~"kserve|kubeflow-pipelines|litellm|milvus|qdrant|vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
             }[5m1ms])
           )
           or
           group by (service_namespace, service_name, suse_ai_product,
-                    k8s_cluster_name, service_instance_id, job, instance) (
+                    k8s_cluster_name) (
             present_over_time(up{
               suse_ai_product=~"kserve|kubeflow-pipelines|litellm|milvus|qdrant|vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
             }[15m])

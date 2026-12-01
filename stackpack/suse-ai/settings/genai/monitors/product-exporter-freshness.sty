@@ -2,7 +2,7 @@ nodes:
 - _type: Monitor
   name: "Product runtime metric freshness"
   identifier: urn:stackpack:suse-ai:monitor:product-exporter-freshness
-  description: "Counts previously observed product runtimes whose periodic gauge has stopped arriving for more than five minutes."
+  description: "Counts product runtimes, per service, cluster and product, whose periodic gauge has not arrived from any replica for more than five minutes. It also counts a replica that previously emitted the gauge, is still scraped successfully and has stopped emitting it while its siblings continue. Silent individual replicas are listed in the service's Telemetry freshness metrics."
   intervalSeconds: 60
   status: ENABLED
   function: urn:stackpack:common:monitor-function:threshold
@@ -13,12 +13,17 @@ nodes:
     metric:
       aliasTemplate: "Silent product runtimes"
       unit: short
-      # A fresh source wins the union with 0. A source seen only in the longer window yields 1.
+      # A fresh scope wins the union with 0. A scope seen only in the longer window yields 1.
+      # Replica addresses change with rollouts and stay out of the scope.
+      # A single replica counts only with independent inventory: it emitted the gauge
+      # itself within 15m, has not in the last 5m, and its own collector-reported
+      # scrape is currently up (an instant sample, so a stale marker ends it). A missing
+      # instance ID never identifies a replica: only up with an ID is inventory. Siblings
+      # must keep the scope fresh, so a whole silent scope is counted once.
       # Range selectors exclude the left endpoint; include the millisecond at exactly five minutes.
       query: >-
         sum by (service_namespace, service_name) (
-          0 * group by (service_namespace, service_name, suse_ai_product,
-                        k8s_cluster_name, service_instance_id, instance, elasticsearch_cluster_name) (
+          0 * group by (service_namespace, service_name, k8s_cluster_name, suse_ai_product) (
             present_over_time(ollama_api_up{
               suse_ai_product="ollama", service_namespace!="", service_name!="", suse_ai_managed!="false"
             }[5m1ms])
@@ -40,8 +45,7 @@ nodes:
             }[5m1ms])
           )
           or
-          group by (service_namespace, service_name, suse_ai_product,
-                    k8s_cluster_name, service_instance_id, instance, elasticsearch_cluster_name) (
+          group by (service_namespace, service_name, k8s_cluster_name, suse_ai_product) (
             present_over_time(ollama_api_up{
               suse_ai_product="ollama", service_namespace!="", service_name!="", suse_ai_managed!="false"
             }[15m])
@@ -61,6 +65,80 @@ nodes:
             present_over_time(vllm_num_requests_waiting{
               suse_ai_product="vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
             }[15m])
+          )
+          or
+          (
+            group by (service_namespace, service_name, k8s_cluster_name, suse_ai_product, service_instance_id) (
+              present_over_time(ollama_api_up{
+                suse_ai_product="ollama", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[15m])
+              or
+              present_over_time(elasticsearch_cluster_health{
+                suse_ai_product=~"elasticsearch|opensearch", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[15m])
+              or
+              present_over_time(memory_active_bytes{
+                suse_ai_product="qdrant", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[15m])
+              or
+              present_over_time(vllm:num_requests_waiting{
+                suse_ai_product="vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[15m])
+              or
+              present_over_time(vllm_num_requests_waiting{
+                suse_ai_product="vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[15m])
+            )
+            unless
+            group by (service_namespace, service_name, k8s_cluster_name, suse_ai_product, service_instance_id) (
+              present_over_time(ollama_api_up{
+                suse_ai_product="ollama", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(elasticsearch_cluster_health{
+                suse_ai_product=~"elasticsearch|opensearch", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(memory_active_bytes{
+                suse_ai_product="qdrant", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(vllm:num_requests_waiting{
+                suse_ai_product="vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(vllm_num_requests_waiting{
+                suse_ai_product="vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+            )
+            and on (service_namespace, service_name, k8s_cluster_name, suse_ai_product, service_instance_id)
+            group by (service_namespace, service_name, k8s_cluster_name, suse_ai_product, service_instance_id) (
+              up{
+                suse_ai_product=~"ollama|qdrant|vllm", service_instance_id!="", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              } == 1
+            )
+            and on (service_namespace, service_name, k8s_cluster_name, suse_ai_product)
+            group by (service_namespace, service_name, k8s_cluster_name, suse_ai_product) (
+              present_over_time(ollama_api_up{
+                suse_ai_product="ollama", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(elasticsearch_cluster_health{
+                suse_ai_product=~"elasticsearch|opensearch", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(memory_active_bytes{
+                suse_ai_product="qdrant", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(vllm:num_requests_waiting{
+                suse_ai_product="vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+              or
+              present_over_time(vllm_num_requests_waiting{
+                suse_ai_product="vllm", service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[5m1ms])
+            )
           )
         )
     titleTemplate: "Runtime metric freshness: ${service_name}"

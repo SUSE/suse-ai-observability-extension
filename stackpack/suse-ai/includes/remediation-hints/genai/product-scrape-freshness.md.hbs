@@ -1,11 +1,11 @@
 ### Check first
-Open the [service metrics](/#/components/{{componentUrnForUrl}}/metrics) and look for the last `up` sample for each previously observed scrape target. A fresh zero means that the Collector attempted the scrape and reported a failure.
+Open the **Telemetry freshness** metrics of this [service](/#/components/{{componentUrnForUrl}}/metrics). **Silent scrape targets** lists each target whose last `up` sample is five to fifteen minutes old. This check deviates when no target of the product in a cluster has delivered a scrape result for over five minutes. A fresh zero means the Collector attempted the scrape and reported a failure.
 
 ### Likely causes
-Target discovery changed, the Collector stopped running, or its export path dropped scrape results. A target removed by a rollout, scale-down or completed job also stays silent until it expires, even when its replacement reports.
+Target discovery lost every target, the Collector stopped running, or its export path dropped scrape results. A single listed target can be a replica removed by a rollout, a scale-down or a completed job.
 
 ### Fix
 Compare the discovered targets with the expected replicas and check the scraper and its export pipeline. Check the target endpoint separately when `up` is zero.
 
 ### Verify
-The next delivered scrape result renews that target. After fifteen minutes absent, its observation expires. An empty result means there is no recent qualifying target.
+The next delivered scrape result renews the scope. After fifteen minutes absent, the check emits no result: that is missing evidence, not health.

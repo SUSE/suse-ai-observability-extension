@@ -1,0 +1,113 @@
+# One series per source last seen 5 to 15 minutes ago. Values are 1; the label shows the source.
+# Presentation PromQL rejects millisecond ranges: a source exactly 300s old is listed
+# here one millisecond before the inclusive monitor window counts it.
+nodes:
+- _type: ComponentPresentation
+  name: AI telemetry freshness diagnostics
+  identifier: urn:stackpack:suse-ai:component-presentation:telemetry-freshness
+  binding:
+    _type: ComponentPresentationQueryBinding
+    query: label = "stackpack:open-telemetry" and label = "stackpack:suse-ai" and type in ("otel service", "otel
+      service instance")
+  rank:
+    specificity: 1
+  presentation:
+    metricPerspective:
+      tabs:
+      - tabId: suse_ai_freshness
+        title: Telemetry freshness
+        order: 10
+        sections:
+        - sectionId: suse_ai_freshness_silent_sources
+          title: Silent sources
+          order: 50
+          metrics:
+          - metricId: suse_ai_freshness_silent_client_targets
+            order: 100
+          - metricId: suse_ai_freshness_silent_scrape_targets
+            order: 99
+          - metricId: suse_ai_freshness_silent_runtime_replicas
+            order: 98
+          - metricId: suse_ai_freshness_silent_probe_endpoints
+            order: 97
+  metrics:
+  - metricId: suse_ai_freshness_silent_client_targets
+    name: Silent client duration targets
+    description: Caller instance and target whose duration count was last seen 5 to 15 minutes ago. Includes instances
+      removed by a rollout, scale-down or completed job.
+    metricQueries:
+    - expression: group by (k8s_cluster_name, service_instance_id, otel_scope_name, gen_ai_provider_name, gen_ai_request_model,
+        server_address, server_port) (present_over_time(gen_ai_client_operation_duration_seconds_count{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_managed!="false"}[15m])) unless group by (k8s_cluster_name, service_instance_id,
+        otel_scope_name, gen_ai_provider_name, gen_ai_request_model, server_address, server_port) (present_over_time(gen_ai_client_operation_duration_seconds_count{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_managed!="false"}[5m]))
+      alias: ${service_instance_id} ${gen_ai_request_model} ${server_address}:${server_port}
+    chart:
+      _type: TimeSeriesChart
+      unit: short
+  - metricId: suse_ai_freshness_silent_scrape_targets
+    name: Silent scrape targets
+    description: Scrape target whose up sample was last seen 5 to 15 minutes ago. A target removed from discovery
+      appears here until it expires.
+    metricQueries:
+    - expression: group by (k8s_cluster_name, suse_ai_product, job, instance, service_instance_id) (present_over_time(up{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product=~"kserve|kubeflow-pipelines|litellm|milvus|qdrant|vllm", suse_ai_managed!="false"}[15m]))
+        unless group by (k8s_cluster_name, suse_ai_product, job, instance, service_instance_id) (present_over_time(up{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product=~"kserve|kubeflow-pipelines|litellm|milvus|qdrant|vllm", suse_ai_managed!="false"}[5m]))
+      alias: ${suse_ai_product} ${service_instance_id}
+    chart:
+      _type: TimeSeriesChart
+      unit: short
+  - metricId: suse_ai_freshness_silent_runtime_replicas
+    name: Silent runtime replicas
+    description: Replica whose runtime gauge was last seen 5 to 15 minutes ago. Still scraped marks a replica whose
+      own scrape is currently up, which the runtime freshness check counts.
+    metricQueries:
+    - expression: group by (k8s_cluster_name, suse_ai_product, service_instance_id) (present_over_time(ollama_api_up{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="ollama", suse_ai_managed!="false"}[15m]) or present_over_time(elasticsearch_cluster_health{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product=~"elasticsearch|opensearch", suse_ai_managed!="false"}[15m]) or present_over_time(memory_active_bytes{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="qdrant", suse_ai_managed!="false"}[15m]) or present_over_time(vllm:num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[15m]) or present_over_time(vllm_num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[15m])) unless group by (k8s_cluster_name,
+        suse_ai_product, service_instance_id) (present_over_time(ollama_api_up{__multi__="${selectPrefix(tags, 'suse.ai.metric.')}",
+        suse_ai_product="ollama", suse_ai_managed!="false"}[5m]) or present_over_time(elasticsearch_cluster_health{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product=~"elasticsearch|opensearch", suse_ai_managed!="false"}[5m]) or
+        present_over_time(memory_active_bytes{__multi__="${selectPrefix(tags, 'suse.ai.metric.')}", suse_ai_product="qdrant",
+        suse_ai_managed!="false"}[5m]) or present_over_time(vllm:num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[5m]) or present_over_time(vllm_num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[5m]))
+      alias: ${suse_ai_product} ${service_instance_id}
+    - expression: group by (k8s_cluster_name, suse_ai_product, service_instance_id) (present_over_time(ollama_api_up{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="ollama", suse_ai_managed!="false"}[15m]) or present_over_time(elasticsearch_cluster_health{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product=~"elasticsearch|opensearch", suse_ai_managed!="false"}[15m]) or present_over_time(memory_active_bytes{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="qdrant", suse_ai_managed!="false"}[15m]) or present_over_time(vllm:num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[15m]) or present_over_time(vllm_num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[15m])) unless group by (k8s_cluster_name,
+        suse_ai_product, service_instance_id) (present_over_time(ollama_api_up{__multi__="${selectPrefix(tags, 'suse.ai.metric.')}",
+        suse_ai_product="ollama", suse_ai_managed!="false"}[5m]) or present_over_time(elasticsearch_cluster_health{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product=~"elasticsearch|opensearch", suse_ai_managed!="false"}[5m]) or
+        present_over_time(memory_active_bytes{__multi__="${selectPrefix(tags, 'suse.ai.metric.')}", suse_ai_product="qdrant",
+        suse_ai_managed!="false"}[5m]) or present_over_time(vllm:num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[5m]) or present_over_time(vllm_num_requests_waiting{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="vllm", suse_ai_managed!="false"}[5m])) and on (k8s_cluster_name,
+        suse_ai_product, service_instance_id) group by (k8s_cluster_name, suse_ai_product, service_instance_id)
+        (up{service_instance_id!="", __multi__="${selectPrefix(tags, 'suse.ai.metric.')}", suse_ai_product=~"ollama|qdrant|vllm", suse_ai_managed!="false"}
+        == 1)
+      alias: 'still scraped: ${suse_ai_product} ${service_instance_id}'
+    chart:
+      _type: TimeSeriesChart
+      unit: short
+  - metricId: suse_ai_freshness_silent_probe_endpoints
+    name: Silent probe endpoints
+    description: Probe endpoint and probing replica whose status was last seen 5 to 15 minutes ago.
+    metricQueries:
+    - expression: group by (k8s_cluster_name, service_instance_id, http_method, http_url) (present_over_time(httpcheck_status{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_observation_kind="http-probe", suse_ai_managed!="false"}[15m]) or present_over_time(httpcheck_status{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="kubeflow-model-registry", suse_ai_managed!="false"}[15m])) unless
+        group by (k8s_cluster_name, service_instance_id, http_method, http_url) (present_over_time(httpcheck_status{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_observation_kind="http-probe", suse_ai_managed!="false"}[5m]) or present_over_time(httpcheck_status{__multi__="${selectPrefix(tags,
+        'suse.ai.metric.')}", suse_ai_product="kubeflow-model-registry", suse_ai_managed!="false"}[5m]))
+      alias: ${http_method} ${http_url} from ${service_instance_id}
+    chart:
+      _type: TimeSeriesChart
+      unit: short

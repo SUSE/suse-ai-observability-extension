@@ -1,11 +1,11 @@
 ### Check first
-Open the [service metrics](/#/components/{{componentUrnForUrl}}/metrics). Inspect `ollama_api_up`, `elasticsearch_cluster_health`, `memory_active_bytes`, or the vLLM waiting-request gauge for the affected runtime and replica.
+Open the **Telemetry freshness** metrics of this [service](/#/components/{{componentUrnForUrl}}/metrics). **Silent runtime replicas** lists each replica whose `ollama_api_up`, `elasticsearch_cluster_health`, `memory_active_bytes` or vLLM waiting-request gauge is five to fifteen minutes old. Its **still scraped** series marks replicas whose own scrape is currently up; this check counts those, plus any scope with no fresh gauge at all.
 
 ### Likely causes
-The exporter stopped delivering its periodic gauge, a collection filter changed, or the source was removed. A replica removed by a rollout or scale-down stays silent until it expires, even when its replacement reports. A fresh zero on the Ollama API gauge still reports an observation and can accompany an API failure.
+The exporter stopped delivering its periodic gauge while its target is still scraped, a collection filter changed, or every replica stopped. A listed replica without the still-scraped mark can be a replica removed by a rollout or scale-down. A fresh zero on the Ollama API gauge still reports an observation and can accompany an API failure.
 
 ### Fix
 Check the product receiver or exporter and its resource labels. For vLLM check the scheduler gauge even with an empty queue. For OpenSearch and Elasticsearch check when the last cluster status was collected.
 
 ### Verify
-The next gauge sample renews its runtime. A source absent for fifteen minutes drops out. An empty result means no qualifying runtime remains in the observation window.
+The next gauge sample renews the replica and its scope. A replica counts only after it emitted the gauge itself. After fifteen minutes with every gauge absent, the check emits no result: that is missing evidence, not health.

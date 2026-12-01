@@ -66,29 +66,44 @@ model and service identities are retained when upgrading between these previews.
 
 The first sample from a source starts its freshness check. A sample with value
 zero renews it. Checks run every minute. More than five minutes of silence
-produces a deviation. At fifteen minutes the source expires. Each check tracks
-every replica, endpoint or GPU separately, but reports on the service, or on the
-Kubernetes node for GPUs. One silent replica therefore makes the whole service
-deviate while other replicas keep reporting. The collection interval plus
-delivery delay should stay below five minutes, including when the workload is idle.
+produces a deviation. After fifteen minutes the evidence expires. The collection
+interval plus delivery delay should stay below five minutes, including when the
+workload is idle.
 
-These checks use telemetry to identify sources. After a rollout, scale-down or
-completed job, the old replica can trigger the service check from five to
-fifteen minutes after its last sample, even if a replacement is already
-reporting. A running replica that stops reporting produces the same result.
-A GPU keeps its UUID when the DCGM exporter restarts.
+Each check alerts on a stable scope, not on individual replicas: the service and
+cluster, plus the product for scrapes and runtime gauges. Replica, Pod IP, job,
+probe URL, model and endpoint labels change with rollouts, scale-downs, restarts
+and completed jobs, so any source in the scope keeps it fresh. A whole scope going
+silent deviates; a single silent replica does not, unless independent inventory
+shows that it is still running:
 
-When the last source of a service has been silent for fifteen minutes, its
-query returns no observation. A new sample supplies fresh evidence for that
-source. Use an independent availability check to track a sustained outage.
-The fifteen-minute window matches the expiry of the metric-derived service components.
+- A runtime replica counts on its own when it emitted the runtime gauge itself
+  within fifteen minutes, has not in the last five, and its own scrape is
+  currently up. A replica that never emitted the gauge is never enrolled. Removal
+  from discovery ends the scrape inventory at its stale marker, or after the
+  backend lookback without one. OpenSearch and Elasticsearch cluster health has
+  no scrape inventory and is checked per scope only.
+- GPUs are checked per physical UUID on their Kubernetes node. The UUID survives
+  DCGM exporter restarts and the utilization metric rename.
+
+Every silent source stays visible in the **Telemetry freshness** metrics of the
+service, service instance or GPU node. One series per source last seen five to
+fifteen minutes ago names the replica, target, endpoint or GPU. Retired replicas
+appear there too, because there is no desired-state inventory.
+
+When every source of a scope has been silent for fifteen minutes, its query returns
+no observation, so the check contributes no health state rather than a healthy one.
+A sole completed job and a total outage look the same in this telemetry. A new
+sample restores a healthy result. Use an availability check for a sustained
+outage. The fifteen-minute window matches the expiry of the metric-derived
+service components.
 
 | Source | Periodic signal | Where to look |
 | --- | --- | --- |
-| Instrumented GenAI client, including Open WebUI with the Ollama filter | GenAI client operation duration count, exported periodically even when idle | Calling service, scoped by client target |
-| Prometheus scrapes for KServe, Kubeflow Pipelines, LiteLLM, Milvus, Qdrant and vLLM | `up` for the identified product and scrape target | Scraped service |
-| Ollama, OpenSearch/Elasticsearch, Qdrant and vLLM runtimes | Respectively `ollama_api_up`, `elasticsearch_cluster_health`, `memory_active_bytes` and `vllm:num_requests_waiting` (also `vllm_num_requests_waiting`) | Product service, scoped by reporting replica |
-| Configured AI endpoint probes, including the profiles for MCPO, MLflow, Ollama, OpenSearch and Kubeflow Model Registry | `httpcheck_status`, per endpoint and replica | Probed service |
+| Instrumented GenAI client, including Open WebUI with the Ollama filter | GenAI client operation duration count, exported periodically even when idle | Calling service, per cluster |
+| Prometheus scrapes for KServe, Kubeflow Pipelines, LiteLLM, Milvus, Qdrant and vLLM | `up` for the identified product | Scraped service, per cluster and product |
+| Ollama, OpenSearch/Elasticsearch, Qdrant and vLLM runtimes | Respectively `ollama_api_up`, `elasticsearch_cluster_health`, `memory_active_bytes` and `vllm:num_requests_waiting` (also `vllm_num_requests_waiting`) | Product service, per cluster and product; scraped replicas with inventory |
+| Configured AI endpoint probes, including the profiles for MCPO, MLflow, Ollama, OpenSearch and Kubeflow Model Registry | `httpcheck_status` from any endpoint | Probed service, per cluster |
 | NVIDIA DCGM | `DCGM_FI_DEV_GPU_UTIL` or `DCGM_FI_DEV_GPU_UTIL_RATIO` for each physical GPU UUID | Kubernetes node |
 
 A fresh `up=0` or failed HTTP status confirms delivery of a failure observation.
