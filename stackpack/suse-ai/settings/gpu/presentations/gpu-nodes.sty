@@ -54,6 +54,12 @@ nodes:
             order: 88
           - metricId: suse_ai_common_node_vgpu_memory_usage
             order: 87
+        - sectionId: suse_ai_gpu_freshness
+          title: Telemetry freshness
+          order: 45
+          metrics:
+          - metricId: suse_ai_common_node_gpu_silent
+            order: 100
         - sectionId: suse_ai_gpu_host
           title: Host resources
           order: 40
@@ -306,6 +312,15 @@ nodes:
         order: 50
         metrics: *id001
   metrics:
+  - metricId: suse_ai_common_node_gpu_silent
+    name: Silent physical GPUs
+    description: Physical GPU whose DCGM utilization was last seen 5 to 15 minutes ago, by UUID.
+    metricQueries:
+    - expression: 'group by (UUID) (present_over_time(DCGM_FI_DEV_GPU_UTIL{k8s_cluster_name="${tags.singleValue(''cluster-name'')}", k8s_node_name="${name}", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"}[15m]) or present_over_time(DCGM_FI_DEV_GPU_UTIL_RATIO{k8s_cluster_name="${tags.singleValue(''cluster-name'')}", k8s_node_name="${name}", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"}[15m])) unless group by (UUID) (present_over_time(DCGM_FI_DEV_GPU_UTIL{k8s_cluster_name="${tags.singleValue(''cluster-name'')}", k8s_node_name="${name}", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"}[5m]) or present_over_time(DCGM_FI_DEV_GPU_UTIL_RATIO{k8s_cluster_name="${tags.singleValue(''cluster-name'')}", k8s_node_name="${name}", UUID!="", GPU_I_ID="", GPU_I_PROFILE="", suse_ai_managed!="false"}[5m]))'
+      alias: ${UUID}
+    chart:
+      _type: TimeSeriesChart
+      unit: short
   - metricId: suse_ai_common_node_gpu_avg_temp
     name: GPU Temperature Average
     metricQueries:

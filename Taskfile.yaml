@@ -47,6 +47,18 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B -m unittest discover -s tests/suse-ai -p test_presentation_tables.py -v'
 
+  stackpack-freshness-test:
+    desc: Test telemetry freshness monitors, diagnostics and Collector inventory (Docker/Podman required)
+    env:
+      AI_CONTAINER_RUNTIME: '{{.RUNTIME}}'
+    dir: tests/suse-ai
+    cmds:
+      - >-
+        bash -c 'source ../../scripts/ci/stackpack-images.env; exec "{{.PYTHON}}" -B -m unittest -v
+        test_monitors test_runtime_inventory_collector
+        test_contract.PackageContractTests.test_product_queries_keep_namespace_and_service_and_optional_instance
+        test_contract.PackageContractTests.test_every_metric_reference_resolves_locally'
+
   stackpack-review-package:
     desc: Package a temporary review version without changing the release manifest (REVIEW_VERSION required)
     requires:
