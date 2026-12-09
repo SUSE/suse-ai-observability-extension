@@ -486,3 +486,14 @@ Each instrumented Ollama `POST /api/chat` produces one GenAI client span and dur
 The 2.13.1 StackPack provisioner rejects the compound duration `[5m1ms]`. All five freshness monitors provisioned on the existing 3.0.0 instance after their queries used a five-minute range and an explicit equality check for a sample exactly at the boundary. The product metrics API accepted all five installed queries.
 
 The GPU monitor mapped DCGM utilization to an observed Kubernetes node. Evaluating its packaged query against the same physical GPU samples returned 0 at ages 299.999 and 300.000 seconds, 1 at 300.001 and 899.999 seconds, and an empty vector at 900.000 and 900.001 seconds. The mapped node check changed from CLEAR to DEVIATING, disappeared after expiry, and returned to CLEAR with its original check ID after collection resumed. The check evaluates every 60 seconds, so its visible transitions occur after the corresponding sample-age boundaries.
+
+## SUSE AI Observability Extension 3.1.0 release artifacts
+
+The annotated tag `v3.1.0` points to `925f4c537d00a3835c768f67b3128f7ed8becece`. The published `suse-ai-3.1.0.sts` is 668,297 bytes. Its 199 files match the tagged source, and its SHA-256 is `1f29a178e2016d7750d47bbe14a14ad05709a197779468ecc7ee0d98869616f9`. The archive downloaded from GitHub matches the one installed during the 3.1.0 upgrade on SUSE Observability 2.13.1. [GitHub release and checksums](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0)
+
+The GHCR index for `ghcr.io/suse/suse-ai-ollama-exporter:3.1.0` has digest `sha256:d93d3c9f741cd9318334f5651b8169d558221c75d5ead50ee0fa0881d365b00f`. Both platform images identify the release commit and version 3.1.0 in their OCI labels. [Exporter publication workflow](https://github.com/SUSE/suse-ai-observability-extension/actions/runs/48407596641)
+
+| Platform | GHCR manifest digest |
+| --- | --- |
+| Linux amd64 | `sha256:dd150d6881ffa171bd55c8f75ef89a1650eec24e5b6ca18b04403c94710bd7a5` |
+| Linux arm64 | `sha256:12debe40e697601f94f193f23b3fc927850ee8ebff9cd382b66e6f9c146d857c` |
