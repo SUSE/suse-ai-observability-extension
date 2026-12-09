@@ -480,3 +480,9 @@ DCGM Exporter 4.9.0 reports GPU utilization as a ratio and framebuffer memory in
 Open WebUI 0.6.41 calls `ollama.send_post_request`. Version 0.13.0 calls `ollama.send_request` and supplies the payload as a keyword argument. The SUSE AI filter 0.2.0 recognizes both interfaces and preserves the upstream streaming response and cleanup behavior. An unrecognized router leaves chat available and produces a diagnostic for the administrator. [Adapter and supported versions](../integrations/open-webui/README.md)
 
 Each instrumented Ollama `POST /api/chat` produces one GenAI client span and duration observation. When the endpoint valves match the caller's cluster and the selected service, the span supplies the peer identity consumed by the Collector's `count/suse_ai_clients` connector. [Collector configuration](../examples/suse-ai/collector.yaml)
+
+## Telemetry freshness on SUSE Observability 2.13.1
+
+The 2.13.1 StackPack provisioner rejects the compound duration `[5m1ms]`. All five freshness monitors provisioned on the existing 3.0.0 instance after their queries used a five-minute range and an explicit equality check for a sample exactly at the boundary. The product metrics API accepted all five installed queries.
+
+The GPU monitor mapped DCGM utilization to an observed Kubernetes node. Evaluating its packaged query against the same physical GPU samples returned 0 at ages 299.999 and 300.000 seconds, 1 at 300.001 and 899.999 seconds, and an empty vector at 900.000 and 900.001 seconds. The mapped node check changed from CLEAR to DEVIATING, disappeared after expiry, and returned to CLEAR with its original check ID after collection resumed. The check evaluates every 60 seconds, so its visible transitions occur after the corresponding sample-age boundaries.
