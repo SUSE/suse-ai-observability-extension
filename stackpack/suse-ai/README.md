@@ -136,7 +136,7 @@ The Taskfile uses immutable validator, Collector and Prometheus pins from
 Podman is also supported with `CONTAINER_RUNTIME=podman`. Backend tests are
 separately enabled with `AI_LIVE_TESTS=1` and the documented fixture environment.
 
-The release artifact is `dist/suse-ai-3.0.0.sts`, accompanied by `SHA256SUMS`.
+The release artifact is `dist/suse-ai-3.1.0.sts`, accompanied by `SHA256SUMS`.
 Packaging uses a plain ZIP with sorted entries, fixed timestamps and permissions.
 It needs GNU coreutils/findutils and Info-ZIP, with no CLI or network access.
 For comparison, CLI 3.9.2 can package the same file contents:
@@ -145,7 +145,7 @@ For comparison, CLI 3.9.2 can package the same file contents:
 STS_EXPERIMENTAL_STACKPACKS=1 sts stackpack package -d stackpack/suse-ai -f /tmp/suse-ai-cli.sts
 ```
 
-The public extension release uses version 3.0.0. Its original native settings came from
+The first public native extension release was 3.0.0. Its original native settings came from
 StackVista/suse-stackpacks 34c1246 (upstream package version 3.0.1).
 See the [release and migration record](../../knowledge/NATIVE_STACKPACK_RELEASE.md)
 for the exact import inventory, adaptations and setup-container contract.
