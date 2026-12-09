@@ -15,9 +15,9 @@ nodes:
       # Scope: caller and cluster. Replicas, models and endpoints leave the alert so a
       # replacement or an unused model after restart cannot hold a stale result.
       # Newest timestamp per scope: the current sample, else 1m steps; a sample hidden
-      # by a stale marker before the next step falls back to a 60s bound. A sample in the inclusive
-      # 5m window floors the timestamp at time() - 300, which keeps the decision
-      # exact. Matching on the metric name lets 'or' keep both nameless candidates.
+      # by a stale marker before the next step falls back to a 60s bound. A sample in the last 5m,
+      # including the exact left endpoint, floors the timestamp at time() - 300.
+      # Matching on the metric name lets 'or' keep both nameless candidates.
       # The raw 15m selector alone owns expiry.
       query: >-
         clamp_max(time() - min by (service_namespace, service_name) (
@@ -34,7 +34,10 @@ nodes:
             or on (__name__)
             label_replace((time() - 300) * present_over_time(gen_ai_client_operation_duration_seconds_count{
               service_namespace!="", service_name!="", suse_ai_managed!="false"
-            }[5m1ms]), "__name__", "fresh_duration_bound", "", "")
+            }[5m])
+              or (timestamp(gen_ai_client_operation_duration_seconds_count{
+                service_namespace!="", service_name!="", suse_ai_managed!="false"
+              } offset 5m) == time() - 300), "__name__", "fresh_duration_bound", "", "")
             or on (__name__)
             label_replace(timestamp(gen_ai_client_operation_duration_seconds_count{
               service_namespace!="", service_name!="", suse_ai_managed!="false"

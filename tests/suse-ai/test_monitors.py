@@ -11,7 +11,7 @@ from test_contract import BY_ID, NODES, PACK, component, mapped, record, walk
 from test_promql import run_promql_cases
 
 
-RECENT, OBSERVED, INSTANT = timedelta(minutes=5, milliseconds=1), timedelta(minutes=15), timedelta(0)
+RECENT, OBSERVED, INSTANT = timedelta(minutes=5), timedelta(minutes=15), timedelta(0)
 SERVICE = ("service_namespace", "service_name", "k8s_cluster_name")
 # Expected alert scopes. Rollout-changing labels (instance, job, Pod IP, probe URL, model,
 # endpoint) must stay out, except where independent scrape inventory backs a replica.
@@ -29,6 +29,7 @@ FRESHNESS = {
 def freshness_parity_errors(query, windows, scopes):
     """A recent and an observed selector that differ leave a fresh source counted as silent."""
     ranges, groupings, nested = {}, set(), set()
+    endpoint_selectors = set()
     items = list(walk(promql.parse(query)))
     for item in items:
         if isinstance(item, promql.MatrixSelector):
@@ -41,9 +42,15 @@ def freshness_parity_errors(query, windows, scopes):
                 groupings.add(frozenset(item.modifier.matching.labels))
     for item in items:
         if isinstance(item, promql.VectorSelector) and id(item) not in nested:
-            ranges.setdefault(selector_key(item), set()).add(INSTANT)
+            if item.offset is not None:
+                endpoint_selectors.add((selector_key(item), item.offset))
+            else:
+                ranges.setdefault(selector_key(item), set()).add(INSTANT)
     errors = [f"{name} {sorted(map(str, found))}" for (name, _), found in ranges.items()
               if found != windows.get(name, windows[None])]
+    expected_endpoints = {(selector, RECENT) for selector, found in ranges.items() if RECENT in found}
+    if endpoint_selectors != expected_endpoints:
+        errors.append("five-minute endpoint selectors differ from the recent ranges")
     if groupings != set(map(frozenset, scopes)):
         errors.append(f"source identities {sorted(map(sorted, groupings))}")
     return errors
@@ -60,7 +67,8 @@ class MonitorContractTest(unittest.TestCase):
             with self.subTest(monitor=key):
                 self.assertEqual(freshness_parity_errors(query, windows, scopes), [])
                 # Each check must detect a one-sided edit to its own selectors.
-                drifts = [query.replace("[5m1ms]", "[5m]", 1),
+                drifts = [query.replace("[5m]", "[5m1ms]", 1),
+                          query.replace("offset 5m", "offset 4m", 1),
                           query.replace(', suse_ai_managed!="false"', "", 1),
                           query.replace("group by (", "group by (instance, ", 1) if "group by (" in query
                           else query.replace("max by (service_namespace, service_name, k8s_cluster_name)",
