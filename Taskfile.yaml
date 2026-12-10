@@ -9,7 +9,7 @@ vars:
   RUNTIME: '{{.CONTAINER_RUNTIME | default "podman"}}'
   PYTHON: '{{.PYTHON | default "python3"}}'
   STS_CONTEXT: '{{.STS_CONTEXT | default ""}}'
-  OLLAMA_VERSION: '{{.OLLAMA_VERSION | default "3.0.0"}}'
+  OLLAMA_VERSION: '{{.OLLAMA_VERSION | default "3.1.0"}}'
   OLLAMA_IMAGE: '{{.OLLAMA_IMAGE | default (printf "registry.suse.com/ai/containers/suse/suse-ai-ollama-exporter:%s" .OLLAMA_VERSION)}}'
   OLLAMA_PLATFORM: '{{.OLLAMA_PLATFORM | default "linux/amd64"}}'
   OLLAMA_REVISION:
@@ -47,6 +47,18 @@ tasks:
     cmds:
       - '{{.PYTHON}} -B -m unittest discover -s tests/suse-ai -p test_presentation_tables.py -v'
 
+  stackpack-freshness-test:
+    desc: Test telemetry freshness monitors, diagnostics and Collector inventory (Docker/Podman required)
+    env:
+      AI_CONTAINER_RUNTIME: '{{.RUNTIME}}'
+    dir: tests/suse-ai
+    cmds:
+      - >-
+        bash -c 'source ../../scripts/ci/stackpack-images.env; exec "{{.PYTHON}}" -B -m unittest -v
+        test_monitors test_runtime_inventory_collector
+        test_contract.PackageContractTests.test_product_queries_keep_namespace_and_service_and_optional_instance
+        test_contract.PackageContractTests.test_every_metric_reference_resolves_locally'
+
   stackpack-review-package:
     desc: Package a temporary review version without changing the release manifest (REVIEW_VERSION required)
     requires:
@@ -69,7 +81,12 @@ tasks:
       - '{{.PYTHON}} -B -m unittest discover -s tests/legacy -p test_collector.py -v'
 
   open-webui-test:
-    desc: Test the in-process Open WebUI integration (install integrations/open-webui/tests/requirements.txt first)
+    desc: Test the Open WebUI 0.6.41 / OTel 1.33.1 baseline (install integrations/open-webui/tests/requirements.txt first)
+    cmds:
+      - python3 -B -m unittest discover -s integrations/open-webui/tests -v
+
+  open-webui-test-0.13:
+    desc: Test Open WebUI 0.13.0 / OTel 1.42.1 support (install integrations/open-webui/tests/requirements-0.13.0.txt first)
     cmds:
       - python3 -B -m unittest discover -s integrations/open-webui/tests -v
 

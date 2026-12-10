@@ -333,6 +333,10 @@ Reproduction setup and validation boundaries are in [REGRESSION_TESTS.md](REGRES
 *   **Fact**: The branch-built inventory exporter remains imported on all four demo nodes and deployed with `imagePullPolicy: Never`. Three available Ollama models and the vLLM model remain visible. No SA operation, registry push, Go/Groovy source change or ComponentType icon-field edit occurred. Private final evidence is `/home/thbertoldi/suse/qa/demo-v3-iterations-1-2-20261106-v3k4wh25/`.
 
 
+## DCGM Exporter metric families
+
+DCGM Exporter 4.9.0 reports GPU utilization as a ratio and framebuffer memory in bytes. The GPU views normalize these and the older percent/MiB fields. Selecting between families after grouping by device identity preserves a current zero during an exporter upgrade that changes the driver label. Device discovery requires a cluster and UUID. Node table metrics also accept a GPU index. [Operator defaults and DCGM field names](DCGM_METRIC_COMPATIBILITY.md)
+
 ## Grouped Navigation, Hosting Health and Restored GPU Context (2026-11-06)
 
 *   **Fact**: Forward upgrades `3.0.0-dev.7` and `.8` were each uploaded once with overwrite. Instance `261989587621111` is `INSTALLED` at `.8` with configuration `{}`; archive SHA-256 is `f66076c0cd47192d5d77c5f8c92f6f4873ed3f105b99abdd954e87d0069d5604`. All 173 source package files match the deployed staging copy except the development manifest version. No older deployment was restored.
@@ -470,6 +474,18 @@ Reproduction setup and validation boundaries are in [REGRESSION_TESTS.md](REGRES
 *   **Fact**: The GitHub notes describe the changes from 2.x, synthetic-to-native identifiers, customization/history limits and upgrade behavior. An earlier server catalog 3.0.0 remains immutable: `init.sh` skips that upload and does not compare archive bytes. The notes direct those installations to an unused higher version or a fresh backend, without re-uploading a consumed version. Existing 3.0.1 installations cannot downgrade through the installer. The new exporter digest is provided to distinguish this publication from a cached old 3.0.0 image.
 *   **Fact**: No StackPack was uploaded, installed, upgraded or removed during this release. `task stackpack-sync-status` attempted `sts topology-sync list`; separate `describe` calls used the last recorded demo Agent (`184417391127799`) and Kubernetes (`51535139066730`) IDs. All three requests failed because the demo localhost endpoint refused connections. The management API also timed out, preventing a new port-forward. These attempts do not establish current backend synchronization health; the 18 opt-in tests were not run against a live backend. Prior successful live records remain historical, not fresh release checks.
 *   **Fact**: Private schema probes, test logs, downloaded assets, raw registry manifests/configs and publication receipts are under `/home/thbertoldi/suse/qa/official-v3-release-20261110/`. The local dual-architecture test bundle is `.resources/ollama-release-20261110T163507Z-nqk_cvsd/`; its local OCI digest is distinct from the published GitHub Actions index. This knowledge record is a post-publication documentation update; the release tag remains on the tested `192ff86` commit.
+
+## Open WebUI Ollama provider compatibility
+
+Open WebUI 0.6.41 calls `ollama.send_post_request`. Version 0.13.0 calls `ollama.send_request` and supplies the payload as a keyword argument. The SUSE AI filter 0.2.0 recognizes both interfaces and preserves the upstream streaming response and cleanup behavior. An unrecognized router leaves chat available and produces a diagnostic for the administrator. [Adapter and supported versions](../integrations/open-webui/README.md)
+
+Each instrumented Ollama `POST /api/chat` produces one GenAI client span and duration observation. When the endpoint valves match the caller's cluster and the selected service, the span supplies the peer identity consumed by the Collector's `count/suse_ai_clients` connector. [Collector configuration](../examples/suse-ai/collector.yaml)
+
+## Telemetry freshness on SUSE Observability 2.13.1
+
+The 2.13.1 StackPack provisioner rejects the compound duration `[5m1ms]`. All five freshness monitors provisioned on the existing 3.0.0 instance after their queries used a five-minute range and an explicit equality check for a sample exactly at the boundary. The product metrics API accepted all five installed queries.
+
+The GPU monitor mapped DCGM utilization to an observed Kubernetes node. Evaluating its packaged query against the same physical GPU samples returned 0 at ages 299.999 and 300.000 seconds, 1 at 300.001 and 899.999 seconds, and an empty vector at 900.000 and 900.001 seconds. The mapped node check changed from CLEAR to DEVIATING, disappeared after expiry, and returned to CLEAR with its original check ID after collection resumed. The check evaluates every 60 seconds, so its visible transitions occur after the corresponding sample-age boundaries.
 
 ## Model Usage Trace Panel with Missing Endpoints (2026-11-26)
 
