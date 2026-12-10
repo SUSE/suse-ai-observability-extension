@@ -487,9 +487,11 @@ The 2.13.1 StackPack provisioner rejects the compound duration `[5m1ms]`. All fi
 
 The GPU monitor mapped DCGM utilization to an observed Kubernetes node. Evaluating its packaged query against the same physical GPU samples returned 0 at ages 299.999 and 300.000 seconds, 1 at 300.001 and 899.999 seconds, and an empty vector at 900.000 and 900.001 seconds. The mapped node check changed from CLEAR to DEVIATING, disappeared after expiry, and returned to CLEAR with its original check ID after collection resumed. The check evaluates every 60 seconds, so its visible transitions occur after the corresponding sample-age boundaries.
 
-## SUSE AI Observability Extension 3.1.0 release artifacts
+## SUSE AI Observability Extension 3.1.0 upstream artifacts
 
-The annotated tag `v3.1.0` points to `925f4c537d00a3835c768f67b3128f7ed8becece`. The published `suse-ai-3.1.0.sts` is 668,297 bytes. Its 199 files match the tagged source, and its SHA-256 is `1f29a178e2016d7750d47bbe14a14ad05709a197779468ecc7ee0d98869616f9`. The archive downloaded from GitHub matches the one installed during the 3.1.0 upgrade on SUSE Observability 2.13.1. [GitHub release and checksums](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0)
+The annotated tag `v3.1.0` points to `925f4c537d00a3835c768f67b3128f7ed8becece`. The initial GitHub download of `suse-ai-3.1.0.sts` was 668,297 bytes. Its 199 files match the tagged source, and its SHA-256 is `1f29a178e2016d7750d47bbe14a14ad05709a197779468ecc7ee0d98869616f9`. The archive downloaded from GitHub matches the one installed during the 3.1.0 upgrade on SUSE Observability 2.13.1. [GitHub release and checksums](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0)
+
+Two archive builds at the model trace review commit `a0f604e9ab15c0835eef430bb02b20b1ba77b80c` produced 669,847 bytes with SHA-256 `7f02783eabf5f77fce18a33fa4b25481d04668c8c23090f1b383a7c8d50a32c9`. Of the 199 archive files, only the model metrics mapping, model trace mapping and model presentation changed. The GPU freshness definitions and the companion exporter source match the initial tagged tree. [Model trace source revision](https://github.com/SUSE/suse-ai-observability-extension/commit/a0f604e9ab15c0835eef430bb02b20b1ba77b80c)
 
 The GHCR index for `ghcr.io/suse/suse-ai-ollama-exporter:3.1.0` has digest `sha256:d93d3c9f741cd9318334f5651b8169d558221c75d5ead50ee0fa0881d365b00f`. Both platform images identify the release commit and version 3.1.0 in their OCI labels. [Exporter publication workflow](https://github.com/SUSE/suse-ai-observability-extension/actions/runs/48407596641)
 
