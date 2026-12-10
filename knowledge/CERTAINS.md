@@ -507,3 +507,12 @@ The GHCR index for `ghcr.io/suse/suse-ai-ollama-exporter:3.1.0` has digest `sha2
 | --- | --- |
 | Linux amd64 | `sha256:dd150d6881ffa171bd55c8f75ef89a1650eec24e5b6ca18b04403c94710bd7a5` |
 | Linux arm64 | `sha256:12debe40e697601f94f193f23b3fc927850ee8ebff9cd382b66e6f9c146d857c` |
+
+## SUSE AI Observability Extension 3.1.0 setup image
+
+The Application Collection published `dp.apps.rancher.io/containers/suse-ai-observability-extension-setup:3.1.0-11.1` on 10 December 2026. Its multi-platform index digest is `sha256:0ead5044d19197cef2d335a5eff3945671421c36b8a5a34c3ca6f446750a8ab9`. Both platform images contain the 669,847-byte StackPack from `v3.1.0-appco.1` with SHA-256 `7f02783eabf5f77fce18a33fa4b25481d04668c8c23090f1b383a7c8d50a32c9`. [Upstream release](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0)
+
+| Platform | Application Collection manifest |
+| --- | --- |
+| Linux amd64 | [`sha256:185efba3af759ee366ee6ca9b9f03589c44fd4e2b101607fd43c4e7f9393e1d8`](https://apps.rancher.io/artifacts/185efba3af759ee366ee6ca9b9f03589c44fd4e2b101607fd43c4e7f9393e1d8) |
+| Linux arm64 | [`sha256:fd8c9a2d10db698d299c93245b41b445baad23416d8edc4d2ea6eeddd464e709`](https://apps.rancher.io/artifacts/fd8c9a2d10db698d299c93245b41b445baad23416d8edc4d2ea6eeddd464e709) |
