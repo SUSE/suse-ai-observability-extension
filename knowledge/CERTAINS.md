@@ -487,6 +487,14 @@ The 2.13.1 StackPack provisioner rejects the compound duration `[5m1ms]`. All fi
 
 The GPU monitor mapped DCGM utilization to an observed Kubernetes node. Evaluating its packaged query against the same physical GPU samples returned 0 at ages 299.999 and 300.000 seconds, 1 at 300.001 and 899.999 seconds, and an empty vector at 900.000 and 900.001 seconds. The mapped node check changed from CLEAR to DEVIATING, disappeared after expiry, and returned to CLEAR with its original check ID after collection resumed. The check evaluates every 60 seconds, so its visible transitions occur after the corresponding sample-age boundaries.
 
+## Model Usage Trace Panel with Missing Endpoints (2026-11-26)
+
+*   **Fact**: The model detail trace filter is built by the SUSE Observability backend from the `models` presentation `tracesPerspective.spanFilter` through `SpanFilterResolver`/CEL and `BoundTraces`; this repository does not build the trace query itself.
+*   **Fact**: The required `server.address` and `server.port` tags intentionally keep empty values in the model usage identifier. Reusing those empty values directly in `spanFilter` emitted explicit empty matchers, which can hide spans that omit the attribute.
+*   **Fact**: Both model mappings now emit optional `suse.ai.trace.server.address` and `suse.ai.trace.server.port` tags only when the endpoint value is non-empty. The presentation filters through the existing `selectPrefix(tags, 'suse.ai.trace.')` path, so reported endpoints still narrow traces, partial endpoints narrow on the reported field, and unreported endpoints omit that matcher.
+*   **Fact**: The full usage identifiers, required endpoint tags, monitor bindings and metric presentation queries are unchanged. PromQL empty label matchers still match absent or empty metric labels.
+*   Regression tests cover usage identifiers, trace filters and metric queries with complete, partial and missing endpoints. The backend test compares the trace IDs returned by the component's bound filter with the matching fixture spans. [Mapping tests](../tests/suse-ai/test_model_trace_filters.py) · [Backend test](../tests/suse-ai/test_backend_presentation_identity.py)
+
 ## SUSE AI Observability Extension 3.1.0 upstream artifacts
 
 The standard `suse-ai-3.1.0.sts` download contains the model trace correction from PR #70 and the GPU freshness and DCGM compatibility changes. The annotated tag `v3.1.0-appco.1` identifies the source at merge commit `ca6906ad4a08dc963a1e34b916fd5d574e39a34a`. Two builds from this commit and both GitHub download routes produced the same 669,847-byte archive with SHA-256 `7f02783eabf5f77fce18a33fa4b25481d04668c8c23090f1b383a7c8d50a32c9`. All 199 archive files match the source. [Release and checksum](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0) · [Corrected source](https://github.com/SUSE/suse-ai-observability-extension/tree/v3.1.0-appco.1)
