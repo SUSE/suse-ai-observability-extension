@@ -516,3 +516,13 @@ The Application Collection published `dp.apps.rancher.io/containers/suse-ai-obse
 | --- | --- |
 | Linux amd64 | [`sha256:185efba3af759ee366ee6ca9b9f03589c44fd4e2b101607fd43c4e7f9393e1d8`](https://apps.rancher.io/artifacts/185efba3af759ee366ee6ca9b9f03589c44fd4e2b101607fd43c4e7f9393e1d8) |
 | Linux arm64 | [`sha256:fd8c9a2d10db698d299c93245b41b445baad23416d8edc4d2ea6eeddd464e709`](https://apps.rancher.io/artifacts/fd8c9a2d10db698d299c93245b41b445baad23416d8edc4d2ea6eeddd464e709) |
+
+## SUSE AI Observability Extension 3.1.0 Helm chart
+
+The chart version and appVersion in Application Collection are both `3.1.0`. Pull the published build `3.1.0-15.1`. [Application Collection chart](https://apps.rancher.io/artifacts/81fba6e5a12472382efa83d0b4ed895211c53b03c5a6087af3498dda0a056ecc)
+
+```sh
+helm pull oci://dp.apps.rancher.io/charts/suse-ai-observability-extension --version 3.1.0-15.1
+```
+
+The OCI manifest digest is `sha256:81fba6e5a12472382efa83d0b4ed895211c53b03c5a6087af3498dda0a056ecc`. The downloaded chart is 10,704 bytes with SHA-256 `ece7fcc16dc1f1b76ef4f347561bce5b13bb8ccc7b14f02d7894863a3c42a836`. The chart renders its install, upgrade and cleanup Jobs with setup image `3.1.0-11.1`. [Upstream release](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0)
