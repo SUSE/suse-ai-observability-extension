@@ -1,0 +1,42 @@
+name: Telemetry freshness regressions
+
+on:
+  pull_request:
+    paths:
+      - 'stackpack/suse-ai/settings/genai/monitors/**'
+      - 'stackpack/suse-ai/settings/gpu/monitors/**'
+      - 'stackpack/suse-ai/settings/genai/presentations/telemetry-freshness.sty'
+      - 'stackpack/suse-ai/settings/gpu/presentations/gpu-nodes.sty'
+      - 'stackpack/suse-ai/includes/remediation-hints/**'
+      - 'examples/suse-ai/**'
+      - 'tests/suse-ai/**'
+      - 'scripts/ci/stackpack-images.env'
+      - 'Taskfile.yaml'
+      - '.github/workflows/freshness-regressions.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  freshness:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CONTAINER_RUNTIME: docker
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+
+      - name: Set up Task
+        uses: go-task/setup-task@70f2430ad412f838533de8c0515c749ffb2b8bd3 # v1
+        with:
+          version: '3.42.1'
+
+      - name: Install test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --no-input -r tests/suse-ai/requirements.txt
+          echo "PYTHON=$RUNNER_TEMP/venv/bin/python" >> "$GITHUB_ENV"
+
+      - name: Freshness contract, Prometheus fixtures and Collector inventory
+        run: task stackpack-freshness-test

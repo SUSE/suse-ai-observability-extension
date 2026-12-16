@@ -31,7 +31,7 @@ It reads `/api/tags` and `/api/ps` at `127.0.0.1:11434` within that pod and expo
 The release image is
 `registry.suse.com/ai/containers/suse/suse-ai-ollama-exporter:<version>`, where
 `<version>` is the extension release version without the leading `v`. This
-source targets release `3.0.0` for both the exporter and StackPack.
+source targets release `3.1.0` for both the exporter and StackPack.
 Available-model inventory requires the `/api/tags` support in this source;
 the earlier residency-only 3.0.0 image does not emit `ollama_model_info`.
 Use the published digest of the inventory-capable build in the updated patch.
@@ -109,7 +109,7 @@ arguments, argument overrides, populated/empty/failed API snapshots and
 `/healthz`. They check the actual process UID/GID, zero capability sets,
 `no_new_privs`, seccomp, read-only root mount and a rejected write to `/tmp`, without
 overriding the image's user or mounting the source. They also check the OCI
-version and reference labels. `OLLAMA_VERSION` defaults to `3.0.0`; set it to
+version and reference labels. `OLLAMA_VERSION` defaults to `3.1.0`; set it to
 the intended extension release version for both build and test tasks. The
 `ollama-runtime.yml` CI workflow runs on native amd64 and arm64 runners and
 only builds and tests locally. `task workflows-lint` requires `actionlint`.
@@ -140,25 +140,24 @@ GitHub publication workflow targeting the nonexistent `trunk` branch was removed
 
 Publication requires these manual steps:
 
-1. Merge the workflow before creating the extension's `v3.0.0` release tag and
-   publishing the GitHub release. Creating a tag alone does not trigger this
+1. Publish the GitHub release for tag `v3.1.0` to start the exporter workflow. Creating a tag alone does not trigger this
    workflow. To retry an existing release, use
-   `gh workflow run publish-ollama-exporter.yml --repo SUSE/suse-ai-observability-extension --ref v3.0.0`.
+   `gh workflow run publish-ollama-exporter.yml --repo SUSE/suse-ai-observability-extension --ref v3.1.0`.
 2. After the first publication, a **SUSE organization admin must make the
    `suse-ai-ollama-exporter` GHCR package public**, as for the Collector package.
    [New GHCR packages are private by default](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-container-registry#pushing-container-images),
    even when the source repository is public. This workflow does not change
    package visibility.
 3. Configure the image-mirror mapping from
-   `ghcr.io/suse/suse-ai-ollama-exporter:3.0.0` to
-   `registry.suse.com/ai/containers/suse/suse-ai-ollama-exporter:3.0.0` in the
+   `ghcr.io/suse/suse-ai-ollama-exporter:3.1.0` to
+   `registry.suse.com/ai/containers/suse/suse-ai-ollama-exporter:3.1.0` in the
    separate mirror configuration and complete its promotion process.
 4. Inspect both registries and verify that the promoted index contains
    `linux/amd64` and `linux/arm64`:
 
    ```bash
-   docker buildx imagetools inspect ghcr.io/suse/suse-ai-ollama-exporter:3.0.0
-   docker buildx imagetools inspect registry.suse.com/ai/containers/suse/suse-ai-ollama-exporter:3.0.0
+   docker buildx imagetools inspect ghcr.io/suse/suse-ai-ollama-exporter:3.1.0
+   docker buildx imagetools inspect registry.suse.com/ai/containers/suse/suse-ai-ollama-exporter:3.1.0
    ```
 
    Record the SUSE registry's top-level index digest and replace the digest
@@ -180,7 +179,7 @@ both architectures when taking base-image fixes. The bundled Apache-2.0
 Prepare a local handoff from the repository root:
 
 ```bash
-task ollama-release-prepare OLLAMA_VERSION=3.0.0
+task ollama-release-prepare OLLAMA_VERSION=3.1.0
 ```
 
 This requires Task, Python, kubectl, Podman and either native execution or
@@ -207,6 +206,6 @@ The source snapshot can be tested independently of this repository's Taskfile:
 ```bash
 python3 -B -m unittest discover -s tests -v
 python3 -B tests/sidecar_patch.py -v
-CONTAINER_RUNTIME=podman OLLAMA_PLATFORM=linux/amd64 OLLAMA_VERSION=3.0.0 \
+CONTAINER_RUNTIME=podman OLLAMA_PLATFORM=linux/amd64 OLLAMA_VERSION=3.1.0 \
   OLLAMA_IMAGE=YOUR_BUILT_IMAGE python3 -B tests/container_smoke.py -v
 ```

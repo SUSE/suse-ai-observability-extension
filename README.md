@@ -1,6 +1,6 @@
 # SUSE AI Observability Extension
 
-The native schema v2 StackPack (release 3.0.0) for [SUSE Observability](https://www.suse.com/products/observability/) that transforms OpenTelemetry telemetry from GenAI workloads into high-level topology views, metric dashboards, and health monitors.
+The native schema v2 StackPack (version 3.1.0) for [SUSE Observability](https://www.suse.com/products/observability/) that transforms OpenTelemetry telemetry from GenAI workloads into high-level topology views, metric dashboards, and health monitors.
 
 ## What It Does
 
@@ -11,7 +11,7 @@ The extension auto-discovers GenAI components running on Kubernetes and organize
 | **Applications** | GenAI apps, agents, UIs |
 | **Services** | Inference engines, vector databases, search engines, model proxies, MCP servers, workflow engines, ML registries |
 | **Models** | LLM models (vLLM, Ollama) |
-| **GPU Nodes** | Kubernetes nodes with NVIDIA GPUs |
+| **GPU Nodes** | Kubernetes nodes with NVIDIA GPUs. [GPU Operator and DCGM Exporter compatibility](knowledge/DCGM_METRIC_COMPATIBILITY.md) |
 
 It provides out-of-the-box metric bindings and health monitors for vLLM,
 Ollama, Milvus, OpenSearch, Elasticsearch, GPU infrastructure, KServe, Kubeflow
@@ -70,7 +70,7 @@ task stackpack-package
 (cd dist && sha256sum --check SHA256SUMS)
 ```
 
-The offline packaging task produces `dist/suse-ai-3.0.0.sts` and `SHA256SUMS`.
+The offline packaging task produces `dist/suse-ai-3.1.0.sts` and `SHA256SUMS`.
 A rebuild has the same SHA-256, independent of checkout timestamps and modes.
 See [the release record](knowledge/NATIVE_STACKPACK_RELEASE.md) for the exact
 ZIP command, import provenance, version policy and validation limits.
@@ -241,7 +241,7 @@ The `knowledge/` directory contains detailed documentation on the project archit
 
 The [Open WebUI Ollama integration](integrations/open-webui/README.md) describes
 the in-process provider adapter, native trace correlation and explicitly resolved
-client dependencies for Open WebUI 0.6.41.
+client dependencies for Open WebUI 0.6.41 and 0.13.0.
 
 ## License
 

@@ -1,8 +1,8 @@
 nodes:
 - _type: Monitor
-  name: "AI telemetry freshness"
+  name: "GenAI client duration freshness"
   identifier: urn:stackpack:suse-ai:monitor:genai-metric-stream-active
-  description: "Identifies gaps in AI monitoring when a previously observed metric stream stops reporting for five minutes. An idle application remains healthy while it sends samples. The check stops emitting a result after the 15-minute observation window expires."
+  description: "Checks periodically exported GenAI client duration counts after their first sample. The caller deviates when no instance in a cluster has exported duration for over five minutes. That evidence expires at fifteen minutes. Silent individual targets are listed in the caller's Telemetry freshness metrics."
   intervalSeconds: 60
   status: ENABLED
   function: urn:stackpack:common:monitor-function:threshold
@@ -11,10 +11,46 @@ nodes:
     comparator: GT
     failureState: DEVIATING
     metric:
-      aliasTemplate: "Age of last AI metric sample"
-      query: time() - (max by (service_namespace, service_name) (max_over_time(timestamp(gen_ai_client_operation_duration_seconds_count{service_namespace!="",
-        service_name!="", suse_ai_managed!="false"})[15m:15s])) > time() - 900)
+      aliasTemplate: "Age of newest duration sample (s)"
+      # Scope: caller and cluster. Replicas, models and endpoints leave the alert so a
+      # replacement or an unused model after restart cannot hold a stale result.
+      # Newest timestamp per scope: the current sample, else 1m steps; a sample hidden
+      # by a stale marker before the next step falls back to a 60s bound. A sample in the last 5m,
+      # including the exact left endpoint, floors the timestamp at time() - 300.
+      # Matching on the metric name lets 'or' keep both nameless candidates.
+      # The raw 15m selector alone owns expiry.
+      query: >-
+        clamp_max(time() - min by (service_namespace, service_name) (
+          max by (service_namespace, service_name, k8s_cluster_name) (
+            max_over_time((
+              timestamp(gen_ai_client_operation_duration_seconds_count{
+                service_namespace!="", service_name!="", suse_ai_managed!="false"
+              })
+              or
+              (time() - 60) * present_over_time(gen_ai_client_operation_duration_seconds_count{
+                service_namespace!="", service_name!="", suse_ai_managed!="false"
+              }[1m])
+            )[15m:1m])
+            or on (__name__)
+            label_replace((time() - 300) * present_over_time(gen_ai_client_operation_duration_seconds_count{
+              service_namespace!="", service_name!="", suse_ai_managed!="false"
+            }[5m])
+              or (timestamp(gen_ai_client_operation_duration_seconds_count{
+                service_namespace!="", service_name!="", suse_ai_managed!="false"
+              } offset 5m) == time() - 300), "__name__", "fresh_duration_bound", "", "")
+            or on (__name__)
+            label_replace(timestamp(gen_ai_client_operation_duration_seconds_count{
+              service_namespace!="", service_name!="", suse_ai_managed!="false"
+            }), "__name__", "current_duration_sample", "", "")
+          )
+          and on (service_namespace, service_name, k8s_cluster_name)
+          group by (service_namespace, service_name, k8s_cluster_name) (
+            present_over_time(gen_ai_client_operation_duration_seconds_count{
+              service_namespace!="", service_name!="", suse_ai_managed!="false"
+            }[15m])
+          )
+        ), 900)
       unit: s
-    titleTemplate: "AI telemetry freshness: ${service_name}"
+    titleTemplate: "Client duration freshness: ${service_name}"
     urnTemplate: urn:opentelemetry:namespace/${service_namespace}:service/${service_name}
   remediationHint: !include 'remediation-hints/genai/genai-metric-stream-active.md.hbs'
