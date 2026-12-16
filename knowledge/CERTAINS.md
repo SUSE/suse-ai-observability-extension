@@ -494,3 +494,35 @@ The GPU monitor mapped DCGM utilization to an observed Kubernetes node. Evaluati
 *   **Fact**: Both model mappings now emit optional `suse.ai.trace.server.address` and `suse.ai.trace.server.port` tags only when the endpoint value is non-empty. The presentation filters through the existing `selectPrefix(tags, 'suse.ai.trace.')` path, so reported endpoints still narrow traces, partial endpoints narrow on the reported field, and unreported endpoints omit that matcher.
 *   **Fact**: The full usage identifiers, required endpoint tags, monitor bindings and metric presentation queries are unchanged. PromQL empty label matchers still match absent or empty metric labels.
 *   Regression tests cover usage identifiers, trace filters and metric queries with complete, partial and missing endpoints. The backend test compares the trace IDs returned by the component's bound filter with the matching fixture spans. [Mapping tests](../tests/suse-ai/test_model_trace_filters.py) · [Backend test](../tests/suse-ai/test_backend_presentation_identity.py)
+
+## SUSE AI Observability Extension 3.1.0 upstream artifacts
+
+The standard `suse-ai-3.1.0.sts` download contains the model trace correction from PR #70 and the GPU freshness and DCGM compatibility changes. The annotated tag `v3.1.0-appco.1` identifies the source at merge commit `ca6906ad4a08dc963a1e34b916fd5d574e39a34a`. Two builds from this commit and both GitHub download routes produced the same 669,847-byte archive with SHA-256 `7f02783eabf5f77fce18a33fa4b25481d04668c8c23090f1b383a7c8d50a32c9`. All 199 archive files match the source. [Release and checksum](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0) · [Corrected source](https://github.com/SUSE/suse-ai-observability-extension/tree/v3.1.0-appco.1)
+
+The initial archive, preserved as `suse-ai-3.1.0-initial-925f4c5.sts`, came from tag `v3.1.0` at `925f4c537d00a3835c768f67b3128f7ed8becece`. Its 668,297 bytes have SHA-256 `1f29a178e2016d7750d47bbe14a14ad05709a197779468ecc7ee0d98869616f9` and match the archive used in the GPU upgrade on SUSE Observability 2.13.1. Three files changed in the corrected archive, covering the model metrics mapping, trace mapping and presentation. [Initial archive](https://github.com/SUSE/suse-ai-observability-extension/releases/download/v3.1.0/suse-ai-3.1.0-initial-925f4c5.sts) · [Model trace correction](https://github.com/SUSE/suse-ai-observability-extension/pull/70)
+
+The GHCR index for `ghcr.io/suse/suse-ai-ollama-exporter:3.1.0` has digest `sha256:d93d3c9f741cd9318334f5651b8169d558221c75d5ead50ee0fa0881d365b00f`. Both platform images identify the exporter source revision `925f4c537d00a3835c768f67b3128f7ed8becece` and version 3.1.0 in their OCI labels. [Exporter publication workflow](https://github.com/SUSE/suse-ai-observability-extension/actions/runs/48407596641)
+
+| Platform | GHCR manifest digest |
+| --- | --- |
+| Linux amd64 | `sha256:dd150d6881ffa171bd55c8f75ef89a1650eec24e5b6ca18b04403c94710bd7a5` |
+| Linux arm64 | `sha256:12debe40e697601f94f193f23b3fc927850ee8ebff9cd382b66e6f9c146d857c` |
+
+## SUSE AI Observability Extension 3.1.0 setup image
+
+The Application Collection published `dp.apps.rancher.io/containers/suse-ai-observability-extension-setup:3.1.0-11.1` on 10 December 2026. Its multi-platform index digest is `sha256:0ead5044d19197cef2d335a5eff3945671421c36b8a5a34c3ca6f446750a8ab9`. Both platform images contain the 669,847-byte StackPack from `v3.1.0-appco.1` with SHA-256 `7f02783eabf5f77fce18a33fa4b25481d04668c8c23090f1b383a7c8d50a32c9`. [Upstream release](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0)
+
+| Platform | Application Collection manifest |
+| --- | --- |
+| Linux amd64 | [`sha256:185efba3af759ee366ee6ca9b9f03589c44fd4e2b101607fd43c4e7f9393e1d8`](https://apps.rancher.io/artifacts/185efba3af759ee366ee6ca9b9f03589c44fd4e2b101607fd43c4e7f9393e1d8) |
+| Linux arm64 | [`sha256:fd8c9a2d10db698d299c93245b41b445baad23416d8edc4d2ea6eeddd464e709`](https://apps.rancher.io/artifacts/fd8c9a2d10db698d299c93245b41b445baad23416d8edc4d2ea6eeddd464e709) |
+
+## SUSE AI Observability Extension 3.1.0 Helm chart
+
+The chart version and appVersion in Application Collection are both `3.1.0`. Pull the published build `3.1.0-15.1`. [Application Collection chart](https://apps.rancher.io/artifacts/81fba6e5a12472382efa83d0b4ed895211c53b03c5a6087af3498dda0a056ecc)
+
+```sh
+helm pull oci://dp.apps.rancher.io/charts/suse-ai-observability-extension --version 3.1.0-15.1
+```
+
+The OCI manifest digest is `sha256:81fba6e5a12472382efa83d0b4ed895211c53b03c5a6087af3498dda0a056ecc`. The downloaded chart is 10,704 bytes with SHA-256 `ece7fcc16dc1f1b76ef4f347561bce5b13bb8ccc7b14f02d7894863a3c42a836`. The chart renders its install, upgrade and cleanup Jobs with setup image `3.1.0-11.1`. [Upstream release](https://github.com/SUSE/suse-ai-observability-extension/releases/tag/v3.1.0)
